@@ -5,3 +5,8 @@ prisma/*.db-journal
 prisma/*.db-wal
 prisma/*.db-shm
 /generated/prisma
+frontend/node_modules/
+frontend/.next/
+frontend/.next-build/
+frontend/.env.local
+frontend/*.tsbuildinfo

@@ -1,354 +1,417 @@
-# Finance Backend API
+# Zorvyn Finance Dashboard
 
-A backend for a finance dashboard system that handles financial records, user roles, and summary analytics. Built as part of a backend developer screening assignment for Zorvyn.
+Backend-focused finance dashboard assignment for Zorvyn. The project includes:
 
----
+- a REST API with authentication, role-based access control, record management, and dashboard analytics
+- a light Next.js frontend for demonstrating the backend flows visually
+- Swagger documentation for direct API evaluation
 
-## What it does
+This submission is designed to show backend thinking first, while still providing a usable interface for demo and review.
 
-The system lets different types of users interact with financial data based on their role:
+## Overview
 
-- **Admins** can manage users, create and edit financial records, and see everything
-- **Analysts** can view records and access dashboard analytics
-- **Viewers** get a read-only look at the dashboard summary
+The system supports three roles:
 
-It's a REST API built with Node.js and Express, using SQLite as the database (via Prisma ORM) and JWT for authentication.
+- `admin`: full access to users, records, analytics, and demo reset
+- `analyst`: read access to records and deeper dashboard insights
+- `viewer`: read-only access to summary-level dashboard data
 
----
+Core backend capabilities:
 
-## Tech stack
+- user registration and login
+- JWT authentication
+- role-based route protection
+- create, read, update, and soft-delete financial records
+- filtering and pagination for records
+- dashboard summary, category totals, recent activity, and trends
+- validation with useful error responses
+- SQLite persistence through Prisma
+- Swagger API docs at `/api-docs`
+
+Frontend capabilities:
+
+- login screen with seeded demo accounts and role explanations
+- dashboard view with KPI cards, trends, category chart, and recent activity
+- transactions page for listing, filtering, creating, editing, and deleting records
+- admin-only reset button to restore default demo data
+
+## Tech Stack
 
 | Layer | Technology |
 |---|---|
-| Runtime & Framework | Node.js + Express |
-| Database | SQLite (file-based, no server needed) |
+| Backend runtime | Node.js |
+| Backend framework | Express |
+| Database | SQLite |
 | ORM | Prisma |
-| Authentication | JWT via jsonwebtoken |
-| Password hashing | bcryptjs |
-| Input validation | Zod |
-| API docs | Swagger UI (swagger-jsdoc) |
-| Dev tooling | Nodemon |
+| Auth | JWT + bcryptjs |
+| Validation | Zod |
+| API docs | Swagger UI |
+| Frontend | Next.js 16 + React 19 + TypeScript |
+| Frontend data fetching | TanStack Query |
+| Charts | Recharts |
 
----
+## Current Project Structure
 
-## Project structure
-
+```text
+.
+├── frontend/
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── (auth)/login/
+│   │   │   ├── (dashboard)/dashboard/
+│   │   │   ├── (dashboard)/transactions/
+│   │   │   ├── globals.css
+│   │   │   └── layout.tsx
+│   │   ├── components/
+│   │   │   ├── auth/
+│   │   │   ├── dashboard/
+│   │   │   ├── layout/
+│   │   │   ├── transactions/
+│   │   │   └── ui/
+│   │   ├── contexts/
+│   │   ├── hooks/
+│   │   ├── lib/
+│   │   ├── schemas/
+│   │   └── types/
+│   ├── package.json
+│   └── next.config.ts
+├── prisma/
+│   ├── migrations/
+│   ├── dev.db
+│   ├── schema.prisma
+│   ├── seed.js
+│   └── seedData.js
+├── src/
+│   ├── config/
+│   ├── controllers/
+│   ├── docs/
+│   ├── middleware/
+│   ├── routes/
+│   ├── schemas/
+│   ├── services/
+│   ├── utils/
+│   ├── app.js
+│   └── server.js
+├── .env.example
+├── package.json
+└── README.md
 ```
-src/
-├── config/           env and config values
-├── middleware/       auth, role guard, validation, error handler
-├── routes/           route definitions (with Swagger JSDoc)
-├── controllers/      request/response handling
-├── services/         business logic and database queries
-├── schemas/          Zod validation schemas
-├── utils/            prisma client, custom error class, pagination helper
-└── docs/             swagger config
 
-prisma/
-├── schema.prisma     database schema
-├── seed.js           demo data
-└── dev.db            SQLite database file (generated)
-```
+Request flow:
 
-Each request flows through: **Route → Controller → Service → Prisma**. Controllers only deal with HTTP (parsing requests, sending responses). Services contain all the business logic and database interaction. This separation makes the code easy to follow, debug, and extend.
+`Route -> Controller -> Service -> Prisma`
 
----
+The frontend talks to the backend API through role-aware pages and React Query hooks.
 
-## Getting started
+## Setup
 
 ### Prerequisites
 
-- Node.js v18 or higher
+- Node.js 18+
 - npm
 
-### Setup
+### Environment
 
-```bash
-# Clone the repo
-git clone <repo-url>
-cd finance-backend
+Create `.env` in the project root, or copy from `.env.example`.
 
-# Install dependencies
+Example:
+
+```env
+DATABASE_URL="file:./dev.db"
+JWT_SECRET="your-secret-key-here"
+JWT_EXPIRES_IN="24h"
+PORT=3000
+NODE_ENV="development"
+```
+
+## How To Run
+
+### 1. Backend
+
+From the project root:
+
+```powershell
 npm install
-
-# Copy environment file
-cp .env.example .env
-
-# Create the database and run migrations
+npx prisma generate
 npx prisma migrate dev
-
-# Seed with demo data (3 users + 20 financial records)
 npm run seed
-
-# Start the development server
 npm run dev
 ```
 
-Server starts at `http://localhost:3000`  
-Interactive API docs at `http://localhost:3000/api-docs`
+Backend URLs:
 
-### Available scripts
+- API: `http://localhost:3000`
+- Swagger docs: `http://localhost:3000/api-docs`
+- Health check: `http://localhost:3000/api/health`
 
-| Script | What it does |
+### 2. Frontend
+
+Open a second terminal:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend URL:
+
+- App: `http://localhost:3001` or whatever port Next prints in the terminal
+
+## Available Scripts
+
+### Root scripts
+
+| Script | Purpose |
 |---|---|
-| `npm run dev` | Start with nodemon (auto-reload on save) |
-| `npm start` | Start without auto-reload |
-| `npm run seed` | Wipe and re-seed demo data |
-| `npm run prisma:studio` | Open Prisma Studio (visual DB browser) |
-| `npm run prisma:migrate` | Run pending migrations |
+| `npm run dev` | Start backend with nodemon |
+| `npm start` | Start backend normally |
+| `npm run seed` | Reset DB to seeded demo state |
+| `npm run setup` | Run migration and seed |
+| `npm run prisma:migrate` | Run Prisma migration |
+| `npm run prisma:generate` | Generate Prisma client |
+| `npm run prisma:studio` | Open Prisma Studio |
 
----
+### Frontend scripts
 
-## Authentication
+Run these inside `frontend/`:
 
-All endpoints except `/api/auth/register` and `/api/auth/login` require a JWT token.
+| Script | Purpose |
+|---|---|
+| `npm run dev` | Start Next.js frontend |
+| `npm run build` | Production build |
+| `npm start` | Start production frontend |
+| `npm run lint` | Run ESLint |
 
-**Step 1 — Get a token:**
-```bash
-curl -X POST http://localhost:3000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email": "admin@example.com", "password": "admin123"}'
-```
+## Demo Credentials
 
-**Step 2 — Use it on every request:**
-```
-Authorization: Bearer <your-token>
-```
+After `npm run seed`, these users are available:
 
-Tokens expire after 24 hours.
-
----
-
-## Demo credentials
-
-After running `npm run seed`, these accounts are ready:
-
-| Role | Email | Password | Can do |
+| Role | Email | Password | Access |
 |---|---|---|---|
-| Admin | admin@example.com | admin123 | Everything |
-| Analyst | analyst@example.com | analyst123 | View records + analytics |
-| Viewer | viewer@example.com | viewer123 | Dashboard summary only |
+| Admin | `admin@example.com` | `admin123` | Full backend + frontend access |
+| Analyst | `analyst@example.com` | `analyst123` | Read records + analytics |
+| Viewer | `viewer@example.com` | `viewer123` | Summary dashboard only |
 
----
-
-## API reference
+## API Summary
 
 ### Auth
 
-| Method | Endpoint | Description | Auth |
-|---|---|---|---|
-| POST | `/api/auth/register` | Create a new account | No |
-| POST | `/api/auth/login` | Login and get JWT | No |
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/auth/register` | Register a new user as viewer |
+| `POST` | `/api/auth/login` | Login and receive JWT |
 
 ### Users
 
-| Method | Endpoint | Description | Role |
-|---|---|---|---|
-| GET | `/api/users/me` | Get own profile | Any |
-| GET | `/api/users` | List all users (paginated) | Admin |
-| GET | `/api/users/:id` | Get user by ID | Admin |
-| PATCH | `/api/users/:id` | Update role or status | Admin |
-| DELETE | `/api/users/:id` | Deactivate a user | Admin |
+| Method | Endpoint | Role |
+|---|---|---|
+| `GET` | `/api/users/me` | Any authenticated user |
+| `GET` | `/api/users` | Admin |
+| `GET` | `/api/users/:id` | Admin |
+| `PATCH` | `/api/users/:id` | Admin |
+| `DELETE` | `/api/users/:id` | Admin |
 
-### Financial records
+### Records
 
-| Method | Endpoint | Description | Role |
-|---|---|---|---|
-| POST | `/api/records` | Create a record | Admin |
-| GET | `/api/records` | List records (filterable) | Admin, Analyst |
-| GET | `/api/records/:id` | Get a single record | Admin, Analyst |
-| PATCH | `/api/records/:id` | Update a record | Admin |
-| DELETE | `/api/records/:id` | Soft-delete a record | Admin |
+| Method | Endpoint | Role |
+|---|---|---|
+| `POST` | `/api/records` | Admin |
+| `GET` | `/api/records` | Admin, Analyst |
+| `GET` | `/api/records/:id` | Admin, Analyst |
+| `PATCH` | `/api/records/:id` | Admin |
+| `DELETE` | `/api/records/:id` | Admin |
 
-**Filtering options for `GET /api/records`:**
+Supported record filters:
 
-```
-?type=income            income or expense
-?category=salary        salary, rent, food, utilities, entertainment, travel, healthcare, other
-?startDate=2026-01-01   records on or after this date
-?endDate=2026-03-31     records on or before this date
-?search=groceries       search within description
-?page=1&limit=20        pagination (default: page 1, limit 20)
+```text
+type=income|expense
+category=salary|rent|food|utilities|entertainment|travel|healthcare|other
+startDate=2026-01-01
+endDate=2026-03-31
+search=groceries
+page=1
+limit=20
 ```
 
 ### Dashboard
 
-| Method | Endpoint | Description | Role |
-|---|---|---|---|
-| GET | `/api/dashboard/summary` | Total income, expenses, net balance | Any |
-| GET | `/api/dashboard/category-summary` | Totals grouped by category | Admin, Analyst |
-| GET | `/api/dashboard/recent` | Last 10 transactions | Any |
-| GET | `/api/dashboard/trends` | Monthly breakdown for last 12 months | Admin, Analyst |
+| Method | Endpoint | Role |
+|---|---|---|
+| `GET` | `/api/dashboard/summary` | Any authenticated user |
+| `GET` | `/api/dashboard/category-summary` | Admin, Analyst |
+| `GET` | `/api/dashboard/recent` | Any authenticated user |
+| `GET` | `/api/dashboard/trends` | Admin, Analyst |
+| `POST` | `/api/dashboard/reset-demo` | Admin |
 
----
-
-## Access control
-
-Role-based access is enforced through a `roleGuard` middleware factory — roles are checked in one place, not scattered as inline conditionals.
+## Role Behaviour
 
 | Action | Viewer | Analyst | Admin |
 |---|---|---|---|
-| View dashboard summary & recent | Yes | Yes | Yes |
-| View financial records | — | Yes | Yes |
-| View category breakdown & trends | — | Yes | Yes |
-| Create / edit / delete records | — | — | Yes |
-| Manage users | — | — | Yes |
+| View summary KPIs | Yes | Yes | Yes |
+| View recent activity | Yes | Yes | Yes |
+| View category chart and trends | No | Yes | Yes |
+| View transactions page | No | Yes | Yes |
+| Create, edit, delete records | No | No | Yes |
+| Reset demo dataset | No | No | Yes |
+| Manage users | No | No | Yes |
 
----
+## Swagger
 
-## Testing scenarios
+Swagger is intentionally kept in the project even though a frontend exists.
 
-Make sure the server is running (`npm run dev`) and the database is seeded (`npm run seed`) before running these.
+Why:
 
----
+- this is a backend-heavy assignment
+- evaluators can test backend routes directly
+- it documents request/response shapes and role-protected routes clearly
 
-### Scenario 1 — The full admin workflow
+Open:
 
-Login as admin, create a financial record, update it, then delete it.
+- `http://localhost:3000/api-docs`
+
+## Frontend Notes
+
+The frontend is intentionally lightweight and demo-oriented. It exists to make the backend easier to review.
+
+Included pages:
+
+- `/login`
+- `/dashboard`
+- `/transactions`
+
+Notable UI behaviour:
+
+- role-aware navigation
+- role-gated charts and transactions access
+- admin-only add/edit/delete actions
+- admin-only reset demo data button
+- sign-out after demo reset because seeded users are recreated
+
+## Test Scenarios
+
+Make sure:
+
+1. backend is running
+2. frontend is running if you want UI-based testing
+3. database has been seeded with `npm run seed`
+
+### Scenario 1: Admin end-to-end flow
+
+Goal: prove full record management works.
+
+1. Log in as `admin@example.com / admin123`
+2. Open `/transactions`
+3. Create a new record
+4. Edit the same record
+5. Delete the record
+6. Confirm dashboard numbers and recent activity update
+
+Expected:
+
+- admin can access dashboard and transactions
+- add/edit/delete actions are visible
+- record changes persist
+- deleted record disappears from normal views
+
+### Scenario 2: Analyst permissions
+
+Goal: prove read-only analyst access.
+
+1. Log in as `analyst@example.com / analyst123`
+2. Open dashboard
+3. Confirm trends and category chart are visible
+4. Open transactions
+5. Confirm records list and filters work
+6. Confirm no create/edit/delete action is available
+
+Expected:
+
+- analyst can view records and analytics
+- analyst cannot mutate records
+
+### Scenario 3: Viewer restrictions
+
+Goal: prove summary-only access.
+
+1. Log in as `viewer@example.com / viewer123`
+2. Open dashboard
+3. Confirm summary and recent activity are visible
+4. Confirm transactions page is not accessible
+
+Expected:
+
+- viewer can access high-level dashboard
+- viewer cannot access record management or deeper analytics
+
+### Scenario 4: Demo reset
+
+Goal: verify reset-to-default behaviour.
+
+1. Log in as admin
+2. Create one or more records
+3. Click `Reset Demo Data`
+4. Confirm the reset
+5. Log in again with admin credentials
+
+Expected:
+
+- custom/newer data is removed
+- seeded records and users are restored
+- admin is signed out after reset
+
+### Scenario 5: API validation and edge cases
+
+Use Swagger or curl/Postman.
+
+Examples to test:
+
+- create record with negative amount
+- create record with invalid type
+- call protected route without token
+- call admin route as analyst
+- register duplicate email
+- fetch non-existent record
+
+Expected:
+
+- proper `400`, `401`, `403`, `404`, or `409` responses
+- no crashes or unexpected `500` responses in normal validation cases
+
+## Example API Login
 
 ```bash
-# Login and save token
-TOKEN=$(curl -s -X POST http://localhost:3000/api/auth/login \
+curl -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@example.com","password":"admin123"}' \
-  | node -e "process.stdin.resume();let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>console.log(JSON.parse(d).data.token))")
-
-# Create a new record
-curl -X POST http://localhost:3000/api/records \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $TOKEN" \
-  -d '{"amount": 12000, "type": "income", "category": "other", "date": "2026-04-01", "description": "Consulting fee"}'
-
-# Copy the record ID from above, then update it
-RECORD_ID="paste-id-here"
-
-curl -X PATCH http://localhost:3000/api/records/$RECORD_ID \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $TOKEN" \
-  -d '{"amount": 15000, "description": "Consulting fee (revised)"}'
-
-# Soft delete it
-curl -X DELETE http://localhost:3000/api/records/$RECORD_ID \
-  -H "Authorization: Bearer $TOKEN"
-
-# Confirm it's gone (should return 404)
-curl http://localhost:3000/api/records/$RECORD_ID \
-  -H "Authorization: Bearer $TOKEN"
+  -d "{\"email\":\"admin@example.com\",\"password\":\"admin123\"}"
 ```
 
-**Expected:** 201 on create → 200 on update with new amount → 200 on delete → 404 on fetch.
+Use the returned token as:
 
----
-
-### Scenario 2 — Role boundaries
-
-Demonstrates what happens when users try to access things outside their role.
-
-```bash
-# Login as viewer
-VIEWER=$(curl -s -X POST http://localhost:3000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"viewer@example.com","password":"viewer123"}' \
-  | node -e "process.stdin.resume();let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>console.log(JSON.parse(d).data.token))")
-
-# Login as analyst
-ANALYST=$(curl -s -X POST http://localhost:3000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"analyst@example.com","password":"analyst123"}' \
-  | node -e "process.stdin.resume();let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>console.log(JSON.parse(d).data.token))")
-
-# Viewer CAN see dashboard summary
-curl http://localhost:3000/api/dashboard/summary \
-  -H "Authorization: Bearer $VIEWER"
-
-# Viewer CANNOT see records (403)
-curl http://localhost:3000/api/records \
-  -H "Authorization: Bearer $VIEWER"
-
-# Viewer CANNOT see trends (403)
-curl http://localhost:3000/api/dashboard/trends \
-  -H "Authorization: Bearer $VIEWER"
-
-# Analyst CAN see records
-curl http://localhost:3000/api/records \
-  -H "Authorization: Bearer $ANALYST"
-
-# Analyst CANNOT create a record (403)
-curl -X POST http://localhost:3000/api/records \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $ANALYST" \
-  -d '{"amount": 500, "type": "expense", "category": "food", "date": "2026-04-01"}'
-
-# Analyst CANNOT list users (403)
-curl http://localhost:3000/api/users \
-  -H "Authorization: Bearer $ANALYST"
+```text
+Authorization: Bearer <token>
 ```
 
-**Expected:** Viewer gets 200 on summary, 403 on records and trends. Analyst gets 200 on records, 403 on create and user list.
+## Response Shape
 
----
-
-### Scenario 3 — Validation and edge cases
-
-Tests that the API rejects bad input and handles edge cases correctly.
-
-```bash
-TOKEN=$(curl -s -X POST http://localhost:3000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"admin@example.com","password":"admin123"}' \
-  | node -e "process.stdin.resume();let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>console.log(JSON.parse(d).data.token))")
-
-# Negative amount (400)
-curl -X POST http://localhost:3000/api/records \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $TOKEN" \
-  -d '{"amount": -500, "type": "income", "category": "salary", "date": "2026-04-01"}'
-
-# Invalid type — "loan" is not allowed (400)
-curl -X POST http://localhost:3000/api/records \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $TOKEN" \
-  -d '{"amount": 500, "type": "loan", "category": "salary", "date": "2026-04-01"}'
-
-# Register with bad email and short password (400 with field errors)
-curl -X POST http://localhost:3000/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"name": "A", "email": "notanemail", "password": "123"}'
-
-# Duplicate email on register (409)
-curl -X POST http://localhost:3000/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"name": "Someone", "email": "admin@example.com", "password": "password123"}'
-
-# No token on protected route (401)
-curl http://localhost:3000/api/records
-
-# Request without Bearer prefix (401)
-curl http://localhost:3000/api/records \
-  -H "Authorization: justaplainstring"
-
-# Non-existent record (404)
-curl http://localhost:3000/api/records/this-id-does-not-exist \
-  -H "Authorization: Bearer $TOKEN"
-```
-
-**Expected:** All return errors with clear messages — no 500s, no crashes, proper status codes throughout.
-
----
-
-## Response format
-
-All responses follow a consistent structure:
+Successful responses:
 
 ```json
-// Success
 {
   "success": true,
-  "data": { },
-  "meta": { "page": 1, "limit": 20, "total": 45, "totalPages": 3 }
+  "data": {},
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "total": 45,
+    "totalPages": 3
+  }
 }
+```
 
-// Error
+Error responses:
+
+```json
 {
   "success": false,
   "message": "Validation failed",
@@ -358,67 +421,68 @@ All responses follow a consistent structure:
 }
 ```
 
-The `meta` field only appears on paginated list responses.
-
----
-
-## Data model
+## Data Model
 
 ### User
 
 | Field | Type | Notes |
 |---|---|---|
-| id | UUID | Auto-generated |
-| name | string | Min 2 characters |
-| email | string | Unique |
-| password | string | bcrypt hashed, never returned |
-| role | string | viewer / analyst / admin |
-| isActive | boolean | Defaults to true |
+| `id` | UUID | Auto-generated |
+| `name` | string | Required |
+| `email` | string | Unique |
+| `password` | string | Hashed before storage |
+| `role` | string | `viewer`, `analyst`, `admin` |
+| `isActive` | boolean | Defaults to true |
 
 ### FinancialRecord
 
 | Field | Type | Notes |
 |---|---|---|
-| id | UUID | Auto-generated |
-| amount | float | Must be positive |
-| type | string | income or expense |
-| category | string | salary, rent, food, utilities, entertainment, travel, healthcare, other |
-| date | datetime | |
-| description | string | Optional, max 500 chars |
-| isDeleted | boolean | Soft delete — never physically removed |
-| userId | UUID | FK → User (who created it) |
+| `id` | UUID | Auto-generated |
+| `amount` | float | Must be positive |
+| `type` | string | `income` or `expense` |
+| `category` | string | Fixed allowed list |
+| `date` | datetime | Transaction date |
+| `description` | string | Optional |
+| `isDeleted` | boolean | Soft delete flag |
+| `userId` | UUID | Creator reference |
 
----
+## Assumptions
 
-## Assumptions and design decisions
+- anyone can register, but new registrations default to `viewer`
+- financial records are shared across the system, not private per user
+- soft delete is preferred over hard delete for records
+- categories are from a fixed list to avoid inconsistent data entry
+- SQLite is appropriate for a zero-config assignment setup
+- the frontend is a demo layer; the backend remains the primary evaluation target
 
-**Registration defaults to viewer role.** Anyone can register, but only admins can promote users to analyst or admin. This prevents privilege escalation through self-registration.
+## Tradeoffs / Design Decisions
 
-**Financial records are system-wide, not per-user.** All admins and analysts see the same pool of records. The `userId` field tracks who created a record, but doesn't restrict visibility.
+- **SQLite over PostgreSQL:** simpler setup and easier evaluation locally
+- **Swagger kept alongside frontend:** useful for backend reviewers and faster API inspection
+- **JWT auth with DB re-check on every request:** slightly more work per request, but role changes and deactivation apply immediately
+- **Shared seeded reset flow:** same default dataset powers both CLI seeding and admin reset, avoiding drift
+- **Light frontend only:** enough to demonstrate backend features without shifting the assignment away from backend priorities
 
-**Soft delete instead of hard delete.** Deleting a financial record sets `isDeleted = true` rather than removing the row. This preserves history and avoids referential integrity issues. Deleted records are excluded automatically in every query.
+## Error Handling
 
-**Categories are validated against a fixed list.** Rather than allowing freeform input (which leads to `"Food"`, `"food"`, `"FOOD"` all being different), categories are restricted to a known set: salary, rent, food, utilities, entertainment, travel, healthcare, other.
-
-**SQLite for zero-config setup.** The database is a single file — nothing to install or configure. Swapping to PostgreSQL for production only requires changing the datasource provider in `schema.prisma` and running a migration. The application code stays the same.
-
-**Trends query uses raw SQL.** SQLite doesn't support `DATE_TRUNC`, so the monthly grouping uses `prisma.$queryRaw` with SQLite's `strftime`. Prisma stores `DateTime` as Unix milliseconds internally, so the conversion `datetime(date/1000, 'unixepoch')` is applied before grouping.
-
-**Admins cannot deactivate their own account.** The deactivation endpoint rejects requests where the target user ID matches the requesting user's ID, preventing accidental self-lockout.
-
----
-
-## Error handling
-
-HTTP status codes are used consistently across all endpoints:
-
-| Code | When |
+| Status | Meaning |
 |---|---|
-| 200 | Successful read or update |
-| 201 | Resource created |
-| 400 | Validation error or invalid request |
-| 401 | Missing, invalid, or expired token |
-| 403 | Valid token but insufficient role |
-| 404 | Resource not found |
-| 409 | Conflict — e.g. email already registered |
-| 500 | Unexpected server error |
+| `200` | Successful read/update/delete |
+| `201` | Resource created |
+| `400` | Validation or bad request |
+| `401` | Missing or invalid token |
+| `403` | Authenticated but forbidden |
+| `404` | Resource not found |
+| `409` | Conflict, such as duplicate email |
+| `500` | Unexpected server error |
+
+## Final Notes
+
+This project is not intended to be production-complete. It is intentionally optimized for:
+
+- clarity of backend structure
+- correctness of role and data logic
+- maintainable code separation
+- simple local setup for evaluation
+- enough frontend polish to demonstrate the backend cleanly
